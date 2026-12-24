@@ -75,3 +75,7 @@ The video integration tests generate short videos, extract the selectable captio
 Recreate the animated demonstration with `python tools/record_demo.py` (Playwright, Chromium and FFmpeg required).
 
 MIT licensed. [Security](SECURITY.md)
+
+### Split and merge captions
+
+Open Split or merge cues below the cue editor. With the current draft applied, place the caret at a text boundary and enter a timestamp inside the cue (or copy the local media playhead). Split preserves both text pieces and the original time interval; merge combines the selected and next ordered cue into one interval, including any gap. Review the reading-speed and overlap flags after editing. Both actions support Undo. The application does not infer linguistic or audio alignment.

@@ -78,6 +78,20 @@ function analyze(cues){
  for(let i=1;i<cues.length;i++)if(cues[i].start<cues[i-1].start)issues.push({index:i,code:'order',detail:'Cue starts before previous cue'});
  return issues;
 }
-const api={timestamp,format,parse,serialize,shift,retime,analyze,validate,MAX_CUES,MAX_TIME};
+function splitCue(cues,index,time,boundary){
+ validate(cues);
+ const c=cues[index];
+ if(!Number.isSafeInteger(index)||!c||!Number.isSafeInteger(time)||time<=c.start||time>=c.end||!Number.isSafeInteger(boundary)||boundary<=0||boundary>=c.text.length)throw Error('Choose a split time inside the cue and a text boundary.');
+ if(/[\uD800-\uDBFF]/.test(c.text[boundary-1])&&/[\uDC00-\uDFFF]/.test(c.text[boundary]))throw Error('Split cannot break a Unicode character.');
+ const a=c.text.slice(0,boundary).trim(),b=c.text.slice(boundary).trim();
+ return validate([...cues.slice(0,index),{start:c.start,end:time,text:a},{start:time,end:c.end,text:b},...cues.slice(index+1)]);
+}
+function mergeNext(cues,index){
+ validate(cues);
+ const a=cues[index],b=cues[index+1];
+ if(!Number.isSafeInteger(index)||!a||!b||b.start<a.start)throw Error('Choose a cue with a following cue in time order.');
+ return validate([...cues.slice(0,index),{start:a.start,end:Math.max(a.end,b.end),text:a.text+'\n'+b.text},...cues.slice(index+2)]);
+}
+const api={timestamp,format,parse,serialize,shift,retime,analyze,validate,MAX_CUES,MAX_TIME,splitCue,mergeNext};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.Caption=api;
 })(globalThis);

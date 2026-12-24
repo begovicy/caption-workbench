@@ -12,3 +12,5 @@ summary{min-height:32px;line-height:1.5;padding-block:5px}
 .check input[type=checkbox],.loop-label input[type=checkbox]{width:24px;height:24px;flex:none}
 #timeline-pan{min-height:28px!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.cue-tools{margin-top:16px;padding-top:12px;border-top:1px solid #3a4050}.cue-tools .row{flex-wrap:wrap;align-items:end;gap:8px;margin-top:10px}.cue-tools label{flex:1;min-width:140px}.cue-tools button{min-height:36px}

@@ -68,6 +68,7 @@ function render(){
  for(const id of ['start','end','text','apply','remove','seek'])$(id).disabled=!cue;
  for(const id of ['shift','retime','save-srt','save-vtt'])$(id).disabled=!cues.length;
  $('undo').disabled=!undo.length;
+ $('split-cue').disabled=!cue;$('split-time').disabled=!cue;$('split-playhead').disabled=!cue;$('merge-cue').disabled=!cue||selected>=cues.length-1;
  renderTimeline();preview();transportState();
 }
 function extent(){const d=$('video').duration;return Math.max(1000,Number.isFinite(d)?d*1000:0,cueExtent)}
@@ -123,6 +124,9 @@ window.addEventListener('beforeunload',e=>{if(dirty||hasDraft()){e.preventDefaul
 render();
 for(const id of ['start','end','text'])$(id).addEventListener('input',draftStatus);
 $('discard-draft').onclick=resetDraft;
+$('split-playhead').onclick=()=>run(()=>{if(!Number.isFinite($('video').duration))throw Error('Load local media first.');$('split-time').value=clock($('video').currentTime*1000)});
+$('split-cue').onclick=()=>run(()=>{requireClean();if(selected<0)return;const t=$('text');if(t.selectionStart!==t.selectionEnd)throw Error('Place the caret at a single text boundary.');change(C.splitCue(cues,selected,ms('split-time'),t.selectionStart));status('Cue split. Undo is available.')});
+$('merge-cue').onclick=()=>run(()=>{requireClean();change(C.mergeNext(cues,selected));status('Cues merged. Undo is available.')});
 $('zoom').onchange=()=>{const old=viewport();zoom=Number($('zoom').value);viewStart=old.start+old.span/2-extent()/zoom/2;renderTimeline()};
 $('timeline-pan').oninput=()=>{viewStart=Number($('timeline-pan').value);renderTimeline()};
 $('show-cue').onclick=()=>{if(selected<0)return;const c=cues[selected];viewStart=(c.start+c.end)/2-extent()/zoom/2;renderTimeline()};
