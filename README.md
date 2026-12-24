@@ -2,16 +2,18 @@
 
 A local-first subtitle editor for creators, educators, translators and anyone preparing accessible video. Open the application directly in a modern browser. No server, install, account or upload is required.
 
-![Running workbench with generated media and example captions](docs/workbench.png)
+![Running workbench with original synthetic motion graphics and example captions](docs/workbench.png)
 
 ## Start
 
-Download the source ZIP or clone the repository and open `index.html`. Choose a local video or audio file, import UTF-8 SRT or WebVTT captions, or open the built-in example.
+Download the source ZIP or clone the repository and open `index.html`. Choose a local video or audio file, import UTF-8 SRT or WebVTT captions, or open the built-in example. Choose the included [studio sample video](examples/studio-sample.webm) for a 16-second local preview.
 
 - Edit cue text and millisecond timestamps; seek to the selected cue.
 - Review overlaps, out-of-order starts, short durations, reading speed and long lines.
 - Shift the entire track by a signed offset or correct linear timing drift with two anchors.
 - Search, filter review flags, add/remove cues and undo changes.
+- Zoom the timeline 1×–8×, pan the visible window, center a cue and seek within that window.
+- Unapplied cue drafts survive filtering; apply or discard before switching cues or modifying/exporting the track. Ctrl/⌘ + Enter applies a cue.
 - Export SRT or WebVTT directly from the browser.
 
 The application is built from HTML, CSS and JavaScript, with no third-party runtime dependencies. Media stays in a browser object URL. Changes live in memory until exported. The mobile layout is responsive.
@@ -59,8 +61,10 @@ python -m playwright install chromium
 python tools/test_browser.py
 ```
 
-The integration test uses generated audio and fabricated captions, not personal media. It exercises offline loading, seeking, timing changes, review flags, export/import, and mobile layout.
+The integration test uses the included synthetic video and fabricated captions, not personal media. It exercises offline loading, seeking, timeline zoom and pan, draft preservation, timing changes, review flags, export/import, and mobile layout. To regenerate the original sample clip, install Pillow and FFmpeg and run \`python tools/generate_studio.py\` with no existing sample file.
 
 The video integration tests generate short videos, extract the selectable caption track and check decoded frame pixels before, during and after the burned caption. They also exercise non-overwrite and validation failures. FFmpeg is required for these tests.
+
+[Türkçe kullanım rehberi](README.tr.md) · [Zoomed timeline](docs/timeline-detail.png)
 
 MIT licensed. [Security](SECURITY.md)
