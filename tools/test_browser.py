@@ -83,6 +83,9 @@ def main():
         page.click("#show-cue")
         page.screenshot(path=str(ROOT/"docs/timeline-detail.png"))
         page.set_viewport_size({"width":390,"height":844})
+        for selector in ['#only-issues', 'summary', '#timeline-pan']:
+            target=page.locator(selector).first
+            assert target.evaluate('(el)=>el.getBoundingClientRect().height>=24'),selector
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         page.screenshot(path=str(ROOT/"docs/mobile.png"),full_page=True)
         assert not errors,errors
