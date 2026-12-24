@@ -1,0 +1,11 @@
+# Optional GitLab mirror verification. GitHub remains the source of truth.
+stages: [test]
+verify:
+  stage: test
+  image: node:24
+  script:
+    - node --test tests/caption.test.cjs tests/build-web.test.mjs
+  artifacts:
+    paths:
+      - web-dist/
+    expire_in: 1 day
