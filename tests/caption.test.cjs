@@ -1,0 +1,14 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const C=require('../caption.js');
+const sample='1\r\n00:00:01,250 --> 00:00:03,500\r\nMerhaba dünya\r\n\r\n2\r\n00:00:04,000 --> 00:00:05,000\r\nA & B < C\r\n';
+test('SRT BOM CRLF Unicode and roundtrip',()=>{const p=C.parse('\uFEFF'+sample);assert.equal(p.cues[0].start,1250);assert.equal(p.cues[0].text,'Merhaba dünya');assert.deepEqual(C.parse(C.serialize(p.cues)).cues,p.cues)});
+test('VTT literal entity roundtrip',()=>{const cues=C.parse(sample).cues;assert.deepEqual(C.parse(C.serialize(cues,true)).cues,cues)});
+test('VTT header notes positioning',()=>{const p=C.parse('WEBVTT\n\nNOTE annotation\n\n00:01.000 --> 00:02.000 align:start\nHello');assert.equal(p.cues.length,1);assert.equal(p.warnings.length,2)});
+test('reject malformed timing and inverted range',()=>{for(const s of ['00:99:00,000','-00:00:00,000','00:00:00,0010','100:00:00,000'])assert.throws(()=>C.timestamp(s));assert.throws(()=>C.parse('1\n00:00:02,000 --> 00:00:01,000\nBad'))});
+test('shift uses whole milliseconds and does not mutate',()=>{const cues=C.parse(sample).cues;assert.equal(C.shift(cues,250)[0].start,1500);assert.equal(cues[0].start,1250);assert.throws(()=>C.shift(cues,-2000));assert.throws(()=>C.shift(cues,0.1))});
+test('affine drift correction',()=>{const cues=[{start:1000,end:2000,text:'a'}];assert.deepEqual(C.retime(cues,0,100,1000,2100),[{start:2100,end:4100,text:'a'}]);assert.throws(()=>C.retime(cues,0,0,0,1000))});
+test('nested overlap and reading speed',()=>{const cues=[{start:0,end:10000,text:'a'},{start:1000,end:1200,text:'Too fast and too short'},{start:2000,end:3000,text:'b'}];const issues=C.analyze(cues);assert.equal(issues.filter(i=>i.code==='overlap').length,2);assert.ok(issues.some(i=>i.code==='fast'));assert.ok(issues.some(i=>i.code==='short'))});
+test('out of order and long Unicode lines',()=>{const issues=C.analyze([{start:1000,end:3000,text:'🌍'.repeat(43)},{start:0,end:500,text:'a'}]);assert.ok(issues.some(i=>i.code==='order'));assert.ok(issues.some(i=>i.code==='long'))});
+test('reject ambiguous blank cue lines',()=>assert.throws(()=>C.serialize([{start:0,end:1000,text:'a\n\nb'}])));
+test('timestamp integer roundtrips',()=>{for(let i=0;i<2000;i++){const n=(i*178393)%C.MAX_TIME;assert.equal(C.timestamp(C.format(n)),n);assert.equal(C.timestamp(C.format(n,true)),n)}});
