@@ -17,3 +17,13 @@ test('portable static bundle contains only allowed files and matches hosting pol
   assert.deepEqual(await readFile(new URL('../web-dist/'+file,import.meta.url)),await readFile(new URL('../'+file,import.meta.url)));
  }
 });
+test('Render Blueprint mirrors the canonical hosting security policy',async()=>{
+ const config=JSON.parse(await readFile(new URL('../vercel.json',import.meta.url),'utf8'));
+ const yaml=(await readFile(new URL('../render.yaml',import.meta.url),'utf8')).replace(/\r\n/g,'\n');
+ assert.match(yaml,/runtime: static/);
+ assert.match(yaml,/staticPublishPath: web-dist/);
+ assert.match(yaml,/buildCommand: node tools\/build-web.mjs/);
+ for(const h of config.headers[0].headers){
+  assert.ok(yaml.includes('      - path: /*\n        name: '+h.key+'\n        value: '+JSON.stringify(h.value)+'\n'));
+ }
+});

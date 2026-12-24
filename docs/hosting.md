@@ -14,3 +14,7 @@ References:
 - https://supabase.com/docs/guides/api/securing-your-api
 
 Privacy decision: no hosted document database, user media upload or third-party telemetry is needed for this local-first editor. The policy applies to this static release, not every future server-based feature.
+
+### Render static hosting
+
+The optional render.yaml declares a static site, with the same security headers as Vercel and the portable Cloudflare bundle. Run node --test tests/build-web.test.mjs to verify the bundle and header parity. Only web-dist is published. Render static sites have included bandwidth and build-minute limits; check current workspace quotas before deployment. The Blueprint is not applied or platform-validated here. Reference: https://render.com/docs/blueprint-spec.md
