@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const C=Caption;
 let cues=[],selected=-1,page=0,undo=[],undoBytes=0,sourceName='Untitled project',mediaUrl=null,dirty=false;
 const PAGE=100,MAX_UNDO=16*1024*1024;
-let editorCue=null,sourceEpoch=0,zoom=1,viewStart=0;
+let editorCue=null,sourceEpoch=0,zoom=1,viewStart=0,frame=0,cueExtent=0;
 const example=[
  {start:600,end:2700,text:'Every voice deserves to be heard.'},
  {start:3000,end:5300,text:'Captions make information\naccessible to more people.'},
@@ -42,6 +42,8 @@ function load(next,name,warnings=[]){
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
 function svg(tag,attrs){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n}
 function render(){
+ cueExtent=cues.reduce((m,c)=>Math.max(m,c.end),0);
+ if($('loop-cue').checked&&!loopBounds())$('loop-cue').checked=false;
  const issues=C.analyze(cues),by=new Map();
  for(const i of issues){if(!by.has(i.index))by.set(i.index,[]);by.get(i.index).push(i)}
  const query=$('search').value.toLocaleLowerCase();
@@ -54,7 +56,7 @@ function render(){
  for(const {c,i} of results.slice(page*PAGE,(page+1)*PAGE)){
   const b=el('button',undefined,'cue');b.type='button';b.setAttribute('aria-pressed',String(i===selected));
   b.append(el('span',String(i+1).padStart(2,'0'),'num'));const body=el('span');body.append(el('span',clock(c.start)+' – '+clock(c.end),'time'),el('span',c.text,'snippet'));b.append(body);
-  if(by.has(i))b.append(el('span',String(by.get(i).length)+' flags','flag'));
+  if(by.has(i))b.append(el('span',String(by.get(i).length)+(by.get(i).length===1?' flag':' flags'),'flag'));
   b.addEventListener('click',()=>run(()=>{if(i===selected)return;requireClean();selected=i;render();list.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});}));list.append(b);
  }
  if(!results.length)list.append(el('p',cues.length?'No matching cues.':'Import subtitles or open the example to begin.','empty'));
@@ -66,9 +68,9 @@ function render(){
  for(const id of ['start','end','text','apply','remove','seek'])$(id).disabled=!cue;
  for(const id of ['shift','retime','save-srt','save-vtt'])$(id).disabled=!cues.length;
  $('undo').disabled=!undo.length;
- renderTimeline();preview();
+ renderTimeline();preview();transportState();
 }
-function extent(){const d=$('video').duration;return Math.max(1000,Number.isFinite(d)?d*1000:0,...cues.map(c=>c.end))}
+function extent(){const d=$('video').duration;return Math.max(1000,Number.isFinite(d)?d*1000:0,cueExtent)}
 function viewport(){
  const max=extent(),span=Math.max(1,max/zoom);viewStart=Math.max(0,Math.min(viewStart,max-span));
  return {max,span,start:viewStart,end:viewStart+span};
@@ -89,20 +91,21 @@ function renderTimeline(){
  const now=$('video').currentTime*1000;
  t.append(svg('line',{x1:x(now),x2:x(now),y1:0,y2:88,stroke:'#ffcf8a','stroke-width':2,id:'playhead',visibility:now>=start&&now<=end?'visible':'hidden'}));
 }
+function loopBounds(){const v=$('video'),c=cues[selected];return c&&Number.isFinite(v.duration)&&c.start/1000<v.duration&&c.end/1000<=v.duration?[c.start/1000,c.end/1000]:null}
 function preview(){
  const v=$('video'),now=Math.round(v.currentTime*1000);
  $('position').textContent=clock(now);
  $('duration').textContent=Number.isFinite(v.duration)?'Duration '+clock(v.duration*1000):'Track duration '+clock(extent());
- const visible=cues.filter(c=>c.start<=now&&now<c.end).slice(0,4);
- $('overlay').textContent=visible.map(c=>c.text).join('\n');
+ const visible=[];for(const c of cues){if(c.start<=now&&now<c.end){visible.push(c.text);if(visible.length===4)break}}
+ const text=visible.join('\n');if($('overlay').textContent!==text)$('overlay').textContent=text;
  const play=$('playhead');if(play){const {start,span,end}=viewport(),x=800*(now-start)/span;play.setAttribute('x1',x);play.setAttribute('x2',x);play.setAttribute('visibility',now>=start&&now<=end?'visible':'hidden')}
 }
 $('source').addEventListener('change',async()=>{let epoch;try{
  const f=$('source').files[0];if(!f)return;epoch=++sourceEpoch;if(f.size>8*1024*1024)throw Error('Subtitle file exceeds 8 MiB.');
  const text=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());if(epoch!==sourceEpoch)return;const data=C.parse(text);load(data.cues,f.name,data.warnings);
  }catch(e){if(epoch===sourceEpoch)status(e.message,true)}finally{if(epoch===sourceEpoch)$('source').value=''}});
-$('media').addEventListener('change',()=>{const f=$('media').files[0];if(!f)return;const v=$('video');v.pause();if(mediaUrl)URL.revokeObjectURL(mediaUrl);mediaUrl=URL.createObjectURL(f);v.src=mediaUrl;v.style.display='block';$('placeholder').hidden=true;status('Local media: '+f.name)});
-$('video').addEventListener('loadedmetadata',()=>{renderTimeline();preview()});$('video').addEventListener('timeupdate',preview);$('video').addEventListener('seeked',preview);$('video').addEventListener('error',()=>status('Media cannot be decoded by this browser. Try a supported MP4 or WebM file.',true));
+$('media').addEventListener('change',()=>{const f=$('media').files[0];if(!f)return;const v=$('video');v.pause();$('loop-cue').checked=false;if(mediaUrl)URL.revokeObjectURL(mediaUrl);mediaUrl=URL.createObjectURL(f);v.src=mediaUrl;v.style.display='block';$('placeholder').hidden=true;status('Local media: '+f.name)});
+$('video').addEventListener('loadedmetadata',()=>{renderTimeline();preview();transportState()});$('video').addEventListener('timeupdate',preview);$('video').addEventListener('seeked',preview);$('video').addEventListener('error',()=>status('Media cannot be decoded by this browser. Try a supported MP4 or WebM file.',true));
 $('timeline').addEventListener('click',e=>{const v=$('video');if(!Number.isFinite(v.duration))return;const r=$('timeline').getBoundingClientRect();v.currentTime=Math.min(v.duration,Math.max(0,(viewport().start+(e.clientX-r.left)/r.width*viewport().span)/1000));preview()});
 $('sample').addEventListener('click',()=>load(example.map(c=>({...c})),'example.srt'));
 $('apply').addEventListener('click',()=>run(()=>{if(selected<0)return;const next=cues.map((c,i)=>i===selected?{start:ms('start'),end:ms('end'),text:$('text').value.replace(/\r\n?/g,'\n')}:c);change(next);status('Cue updated.')}));
@@ -127,4 +130,39 @@ $('import-button').onclick=()=>$('source').click();
 $('media-button').onclick=()=>$('media').click();
 document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&selected>=0){e.preventDefault();$('apply').click()}
+});
+function transportState(){
+ const v=$('video'),ready=Number.isFinite(v.duration)&&v.duration>0;
+ for(const id of ['back','forward','transport-play','speed'])$(id).disabled=!ready;
+ $('loop-cue').disabled=!loopBounds();
+ $('transport-play').textContent=v.paused?'Play':'Pause';
+ $('transport-status').textContent=!ready?'Load media to begin':v.paused?'Paused':'Playing';
+}
+function seekBy(delta){
+ const v=$('video');if(!Number.isFinite(v.duration))return;
+ $('loop-cue').checked=false;v.currentTime=Math.max(0,Math.min(v.duration,v.currentTime+delta));preview();
+}
+function playToggle(){
+ const v=$('video');if(!Number.isFinite(v.duration))return;
+ if(!v.paused){v.pause();return}
+ const bounds=$('loop-cue').checked&&loopBounds();
+ if(bounds&&(v.currentTime<bounds[0]||v.currentTime>=bounds[1]))v.currentTime=bounds[0];
+ v.play().catch(e=>status(e.message,true));
+}
+function animate(){
+ const v=$('video');frame=0;if(v.paused||v.ended)return;
+ const bounds=$('loop-cue').checked&&loopBounds();
+ if(bounds&&v.currentTime>=bounds[1]&&!v.seeking)v.currentTime=bounds[0];
+ preview();frame=requestAnimationFrame(animate);
+}
+$('transport-play').onclick=playToggle;
+$('back').onclick=()=>seekBy(-1);$('forward').onclick=()=>seekBy(1);
+$('speed').onchange=()=>{$('video').playbackRate=Number($('speed').value)};
+$('loop-cue').onchange=()=>{const bounds=loopBounds();if($('loop-cue').checked&&bounds){const v=$('video');v.currentTime=bounds[0];preview()}};
+$('video').addEventListener('play',()=>{transportState();if(!frame)frame=requestAnimationFrame(animate)});
+for(const ev of ['pause','ended','emptied','error'])$('video').addEventListener(ev,()=>{cancelAnimationFrame(frame);frame=0;transportState();preview()});
+document.addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||e.target.closest('input,textarea,select,button,summary,video,a,[contenteditable]'))return;
+ if(e.code==='Space'){e.preventDefault();playToggle()}
+ else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seekBy(e.key==='ArrowLeft'?-1:1)}
 });

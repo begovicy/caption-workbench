@@ -2,7 +2,11 @@
 
 Videolarınızı çevrimdışı altyazılandırın. Eğitim, içerik üretimi ve erişilebilir medya için açık kaynaklı altyazı düzenleyici.
 
-![Çalışan stüdyo](docs/workbench.png)
+[![Çalışan stüdyonun animasyonlu kaydı](docs/studio-demo.gif)](docs/studio-demo.mp4)
+
+[MP4 gösterim](docs/studio-demo.mp4) · [Tam çözünürlük](docs/workbench.png)
+
+Kayıt gerçek tarayıcı görüntülerinden oluşturuldu; sessiz ve hızlandırılmış bir gösterimdir.
 
 ## Kullanım
 
@@ -11,7 +15,8 @@ Videolarınızı çevrimdışı altyazılandırın. Eğitim, içerik üretimi ve
 3. Import subtitles ile UTF-8 SRT/VTT dosyanızı açın. Open example düğmesi örnek altyazıları yükler.
 4. Altyazının başlangıç, bitiş ve metin alanlarını düzenleyin. Apply changes (Ctrl/⌘ + Enter) ile kaydedin veya Discard draft ile vazgeçin. Uygulanmamış taslak filtreleme sırasında korunur.
 5. Zaman çizelgesini 1×–8× yakınlaştırın, kaydırın ve Center cue ile seçili altyazıyı ortalayın. Video üzerinde zamanlamayı kontrol edin.
-6. Export SRT veya VTT ile altyazıyı dışa aktarın.
+6. Oynatma hızını ayarlayın, seçili altyazıyı döngüye alın veya birer saniye ileri/geri gidin.
+7. Export SRT veya VTT ile altyazıyı dışa aktarın.
 
 Türkçe karakterler desteklenir. Arayüz henüz İngilizcedir. Medya ve altyazılar cihazınızdan gönderilmez. Değişiklikler dışa aktarılana kadar bellektedir. Tarayıcıya bağlı medya biçimi desteği değişebilir.
 

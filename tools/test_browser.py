@@ -1,5 +1,6 @@
 """Exercise the real offline HTML application with generated media."""
 import math
+import time
 import struct
 import tempfile
 import wave
@@ -24,6 +25,25 @@ def main():
         expect(page.locator("#duration")).to_have_text("Duration 00:00:16.000")
         page.click("#seek")
         expect(page.locator("#overlay")).to_have_text("Every voice deserves to be heard.")
+        page.click("#forward")
+        assert 1.59 < page.locator("#video").evaluate("(v)=>v.currentTime") < 1.61
+        page.click("#back")
+        assert .59 < page.locator("#video").evaluate("(v)=>v.currentTime") < .61
+        page.select_option("#speed","2")
+        assert page.locator("#video").evaluate("(v)=>v.playbackRate")==2
+        page.locator("#loop-cue").check()
+        page.locator("#video").evaluate("(v)=>v.currentTime=2.65")
+        page.click("#transport-play")
+        expect(page.locator("#transport-play")).to_have_text("Pause")
+        deadline=time.monotonic()+5
+        while page.locator("#video").evaluate("(v)=>v.currentTime")>=1.5 and time.monotonic()<deadline:
+            page.wait_for_timeout(40)
+        assert page.locator("#video").evaluate("(v)=>v.currentTime")<1.5
+        page.click("#transport-play")
+        expect(page.locator("#transport-play")).to_have_text("Play")
+        page.locator("#loop-cue").uncheck()
+        page.select_option("#speed","1")
+        page.click("#seek")
         page.locator("#only-issues").check()
         assert 0<page.locator(".cue").count()<6
         page.locator("#only-issues").uncheck()

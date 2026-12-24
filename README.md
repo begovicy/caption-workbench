@@ -2,7 +2,11 @@
 
 A local-first subtitle editor for creators, educators, translators and anyone preparing accessible video. Open the application directly in a modern browser. No server, install, account or upload is required.
 
-![Running workbench with original synthetic motion graphics and example captions](docs/workbench.png)
+[![Animated capture of the running caption studio](docs/studio-demo.gif)](docs/studio-demo.mp4)
+
+[Watch MP4](docs/studio-demo.mp4) · [Full-resolution screenshot](docs/workbench.png) · [Türkçe](README.tr.md)
+
+The animation is assembled from actual browser captures at controlled media timestamps, with cue selection and timeline zoom changes. It is a silent, time-compressed demonstration, not a mockup or a real-time performance benchmark.
 
 ## Start
 
@@ -14,6 +18,7 @@ Download the source ZIP or clone the repository and open `index.html`. Choose a 
 - Search, filter review flags, add/remove cues and undo changes.
 - Zoom the timeline 1×–8×, pan the visible window, center a cue and seek within that window.
 - Unapplied cue drafts survive filtering; apply or discard before switching cues or modifying/exporting the track. Ctrl/⌘ + Enter applies a cue.
+- Loop a selected cue, change playback speed from 0.5× to 2×, jump ±1 second, or use Space and arrow keys outside interactive fields. The playback cursor updates on animation frames; interface transitions respect reduced-motion preferences.
 - Export SRT or WebVTT directly from the browser.
 
 The application is built from HTML, CSS and JavaScript, with no third-party runtime dependencies. Media stays in a browser object URL. Changes live in memory until exported. The mobile layout is responsive.
@@ -66,5 +71,7 @@ The integration test uses the included synthetic video and fabricated captions, 
 The video integration tests generate short videos, extract the selectable caption track and check decoded frame pixels before, during and after the burned caption. They also exercise non-overwrite and validation failures. FFmpeg is required for these tests.
 
 [Türkçe kullanım rehberi](README.tr.md) · [Zoomed timeline](docs/timeline-detail.png)
+
+Recreate the animated demonstration with `python tools/record_demo.py` (Playwright, Chromium and FFmpeg required).
 
 MIT licensed. [Security](SECURITY.md)
